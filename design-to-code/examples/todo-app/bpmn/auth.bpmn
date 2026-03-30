@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_auth"
+             targetNamespace="http://example.com/bpmn/auth">
+
+  <collaboration id="Collaboration_auth">
+    <participant id="Participant_user" name="사용자" processRef="Process_user" />
+    <participant id="Participant_frontend" name="Frontend" processRef="Process_frontend" />
+    <participant id="Participant_backend" name="Backend" processRef="Process_backend" />
+  </collaboration>
+
+  <!-- ==================== 사용자 프로세스 ==================== -->
+  <process id="Process_user" isExecutable="false">
+
+    <!-- === 회원가입 흐름 === -->
+    <startEvent id="Start_signup" name="회원가입 화면 진입" />
+
+    <task id="Task_input_signup" name="이메일, 비밀번호, 비밀번호 확인 입력" />
+
+    <task id="Task_click_signup" name="회원가입 버튼 클릭" />
+
+    <intermediateCatchEvent id="Catch_signup_result" name="회원가입 결과 수신" />
+
+    <exclusiveGateway id="GW_signup_result" name="회원가입 성공?" />
+
+    <task id="Task_see_signup_success" name="가입 완료 메시지 확인" />
+
+    <task id="Task_see_signup_error" name="에러 메시지 확인 (중복/서버오류)" />
+
+    <!-- === 로그인 흐름 === -->
+    <startEvent id="Start_login" name="로그인 화면 진입" />
+
+    <task id="Task_input_login" name="이메일, 비밀번호 입력" />
+
+    <task id="Task_click_login" name="로그인 버튼 클릭" />
+
+    <intermediateCatchEvent id="Catch_login_result" name="로그인 결과 수신" />
+
+    <exclusiveGateway id="GW_login_result" name="로그인 성공?" />
+
+    <task id="Task_redirect_todo" name="TODO 목록 화면으로 이동" />
+
+    <task id="Task_see_login_error" name="에러 메시지 확인 (인증실패/서버오류)" />
+
+    <!-- === 로그아웃 흐름 === -->
+    <startEvent id="Start_logout" name="로그아웃 버튼 클릭" />
+
+    <task id="Task_redirect_login" name="로그인 화면으로 이동" />
+
+    <endEvent id="End_user" name="흐름 종료" />
+
+    <!-- 회원가입 시퀀스 -->
+    <sequenceFlow id="Flow_s1" sourceRef="Start_signup" targetRef="Task_input_signup" />
+    <sequenceFlow id="Flow_s2" sourceRef="Task_input_signup" targetRef="Task_click_signup" />
+    <sequenceFlow id="Flow_s3" sourceRef="Task_click_signup" targetRef="Catch_signup_result" />
+    <sequenceFlow id="Flow_s4" sourceRef="Catch_signup_result" targetRef="GW_signup_result" />
+    <sequenceFlow id="Flow_s5" name="성공" sourceRef="GW_signup_result" targetRef="Task_see_signup_success" />
+    <sequenceFlow id="Flow_s6" name="실패" sourceRef="GW_signup_result" targetRef="Task_see_signup_error" />
+    <sequenceFlow id="Flow_s7" sourceRef="Task_see_signup_success" targetRef="Start_login" />
+    <sequenceFlow id="Flow_s8" sourceRef="Task_see_signup_error" targetRef="Task_input_signup" />
+
+    <!-- 로그인 시퀀스 -->
+    <sequenceFlow id="Flow_l1" sourceRef="Start_login" targetRef="Task_input_login" />
+    <sequenceFlow id="Flow_l2" sourceRef="Task_input_login" targetRef="Task_click_login" />
+    <sequenceFlow id="Flow_l3" sourceRef="Task_click_login" targetRef="Catch_login_result" />
+    <sequenceFlow id="Flow_l4" sourceRef="Catch_login_result" targetRef="GW_login_result" />
+    <sequenceFlow id="Flow_l5" name="성공" sourceRef="GW_login_result" targetRef="Task_redirect_todo" />
+    <sequenceFlow id="Flow_l6" name="실패" sourceRef="GW_login_result" targetRef="Task_see_login_error" />
+    <sequenceFlow id="Flow_l7" sourceRef="Task_redirect_todo" targetRef="End_user" />
+    <sequenceFlow id="Flow_l8" sourceRef="Task_see_login_error" targetRef="Task_input_login" />
+
+    <!-- 로그아웃 시퀀스 -->
+    <sequenceFlow id="Flow_o1" sourceRef="Start_logout" targetRef="Task_redirect_login" />
+    <sequenceFlow id="Flow_o2" sourceRef="Task_redirect_login" targetRef="End_user" />
+  </process>
+
+  <!-- ==================== Frontend 프로세스 ==================== -->
+  <process id="Process_frontend" isExecutable="false">
+
+    <!-- === 회원가입 검증 === -->
+    <task id="Task_validate_signup" name="입력값 검증 (이메일형식, 비밀번호길이, 비밀번호일치)" />
+
+    <exclusiveGateway id="GW_validate_signup" name="검증 통과?" />
+
+    <task id="Task_show_validation_error" name="검증 에러 메시지 표시" />
+
+    <task id="Task_send_signup_request" name="POST /api/auth/signup 요청" />
+
+    <exclusiveGateway id="GW_signup_response" name="응답 상태?" />
+
+    <task id="Task_navigate_to_login" name="로그인 화면 이동 + 성공 메시지" />
+
+    <task id="Task_show_signup_api_error" name="API 에러 메시지 표시 (409/500)" />
+
+    <!-- === 로그인 검증 === -->
+    <task id="Task_validate_login" name="입력값 검증 (이메일형식, 비밀번호 최소8자)" />
+
+    <exclusiveGateway id="GW_validate_login" name="검증 통과?" />
+
+    <task id="Task_show_login_validation_error" name="검증 에러 메시지 표시" />
+
+    <task id="Task_send_login_request" name="POST /api/auth/login 요청" />
+
+    <exclusiveGateway id="GW_login_response" name="응답 상태?" />
+
+    <task id="Task_store_jwt" name="JWT 토큰 저장 + TODO 목록 화면 이동" />
+
+    <task id="Task_show_login_api_error" name="API 에러 메시지 표시 (401/500)" />
+
+    <!-- === 로그아웃 === -->
+    <task id="Task_delete_jwt" name="JWT 토큰 삭제" />
+
+    <task id="Task_navigate_login_screen" name="로그인 화면으로 리다이렉트" />
+
+    <!-- 회원가입 검증 시퀀스 -->
+    <sequenceFlow id="Flow_fv1" sourceRef="Task_validate_signup" targetRef="GW_validate_signup" />
+    <sequenceFlow id="Flow_fv2" name="통과" sourceRef="GW_validate_signup" targetRef="Task_send_signup_request" />
+    <sequenceFlow id="Flow_fv3" name="실패" sourceRef="GW_validate_signup" targetRef="Task_show_validation_error" />
+    <sequenceFlow id="Flow_fv4" sourceRef="Task_send_signup_request" targetRef="GW_signup_response" />
+    <sequenceFlow id="Flow_fv5" name="200 OK" sourceRef="GW_signup_response" targetRef="Task_navigate_to_login" />
+    <sequenceFlow id="Flow_fv6" name="409/500" sourceRef="GW_signup_response" targetRef="Task_show_signup_api_error" />
+
+    <!-- 로그인 검증 시퀀스 -->
+    <sequenceFlow id="Flow_fl1" sourceRef="Task_validate_login" targetRef="GW_validate_login" />
+    <sequenceFlow id="Flow_fl2" name="통과" sourceRef="GW_validate_login" targetRef="Task_send_login_request" />
+    <sequenceFlow id="Flow_fl3" name="실패" sourceRef="GW_validate_login" targetRef="Task_show_login_validation_error" />
+    <sequenceFlow id="Flow_fl4" sourceRef="Task_send_login_request" targetRef="GW_login_response" />
+    <sequenceFlow id="Flow_fl5" name="200 OK" sourceRef="GW_login_response" targetRef="Task_store_jwt" />
+    <sequenceFlow id="Flow_fl6" name="401/500" sourceRef="GW_login_response" targetRef="Task_show_login_api_error" />
+
+    <!-- 로그아웃 시퀀스 -->
+    <sequenceFlow id="Flow_fo1" sourceRef="Task_delete_jwt" targetRef="Task_navigate_login_screen" />
+  </process>
+
+  <!-- ==================== Backend 프로세스 ==================== -->
+  <process id="Process_backend" isExecutable="false">
+
+    <!-- === 회원가입 API === -->
+    <startEvent id="Start_signup_api" name="POST /api/auth/signup 수신" />
+
+    <task id="Task_validate_email_format" name="이메일 형식 검증" />
+
+    <task id="Task_check_email_duplicate" name="이메일 중복 확인 (DB 조회)" />
+
+    <exclusiveGateway id="GW_email_exists" name="이메일 중복?" />
+
+    <task id="Task_hash_password" name="비밀번호 해시 처리" />
+
+    <task id="Task_save_user" name="사용자 정보 DB 저장" />
+
+    <task id="Task_return_signup_success" name="200 응답 반환" />
+
+    <task id="Task_return_409" name="409 Conflict 응답 반환" />
+
+    <endEvent id="End_signup_api" name="회원가입 API 완료" />
+
+    <!-- === 로그인 API === -->
+    <startEvent id="Start_login_api" name="POST /api/auth/login 수신" />
+
+    <task id="Task_find_user" name="이메일로 사용자 조회 (DB)" />
+
+    <exclusiveGateway id="GW_user_found" name="사용자 존재?" />
+
+    <task id="Task_verify_password" name="비밀번호 검증 (해시 비교)" />
+
+    <exclusiveGateway id="GW_password_match" name="비밀번호 일치?" />
+
+    <task id="Task_generate_jwt" name="JWT 토큰 생성 (만료: 24시간)" />
+
+    <task id="Task_return_login_success" name="200 응답 + JWT 토큰 반환" />
+
+    <task id="Task_return_401" name="401 Unauthorized 응답 반환" />
+
+    <endEvent id="End_login_api" name="로그인 API 완료" />
+
+    <!-- 회원가입 API 시퀀스 -->
+    <sequenceFlow id="Flow_bs1" sourceRef="Start_signup_api" targetRef="Task_validate_email_format" />
+    <sequenceFlow id="Flow_bs2" sourceRef="Task_validate_email_format" targetRef="Task_check_email_duplicate" />
+    <sequenceFlow id="Flow_bs3" sourceRef="Task_check_email_duplicate" targetRef="GW_email_exists" />
+    <sequenceFlow id="Flow_bs4" name="중복 없음" sourceRef="GW_email_exists" targetRef="Task_hash_password" />
+    <sequenceFlow id="Flow_bs5" name="중복" sourceRef="GW_email_exists" targetRef="Task_return_409" />
+    <sequenceFlow id="Flow_bs6" sourceRef="Task_hash_password" targetRef="Task_save_user" />
+    <sequenceFlow id="Flow_bs7" sourceRef="Task_save_user" targetRef="Task_return_signup_success" />
+    <sequenceFlow id="Flow_bs8" sourceRef="Task_return_signup_success" targetRef="End_signup_api" />
+    <sequenceFlow id="Flow_bs9" sourceRef="Task_return_409" targetRef="End_signup_api" />
+
+    <!-- 로그인 API 시퀀스 -->
+    <sequenceFlow id="Flow_bl1" sourceRef="Start_login_api" targetRef="Task_find_user" />
+    <sequenceFlow id="Flow_bl2" sourceRef="Task_find_user" targetRef="GW_user_found" />
+    <sequenceFlow id="Flow_bl3" name="존재" sourceRef="GW_user_found" targetRef="Task_verify_password" />
+    <sequenceFlow id="Flow_bl4" name="미존재" sourceRef="GW_user_found" targetRef="Task_return_401" />
+    <sequenceFlow id="Flow_bl5" sourceRef="Task_verify_password" targetRef="GW_password_match" />
+    <sequenceFlow id="Flow_bl6" name="일치" sourceRef="GW_password_match" targetRef="Task_generate_jwt" />
+    <sequenceFlow id="Flow_bl7" name="불일치" sourceRef="GW_password_match" targetRef="Task_return_401" />
+    <sequenceFlow id="Flow_bl8" sourceRef="Task_generate_jwt" targetRef="Task_return_login_success" />
+    <sequenceFlow id="Flow_bl9" sourceRef="Task_return_login_success" targetRef="End_login_api" />
+    <sequenceFlow id="Flow_bl10" sourceRef="Task_return_401" targetRef="End_login_api" />
+  </process>
+
+  <!-- ==================== 메시지 플로우 (Swim Lane 간 통신) ==================== -->
+  <messageFlow id="MF_signup_click" name="회원가입 요청" sourceRef="Task_click_signup" targetRef="Task_validate_signup" />
+  <messageFlow id="MF_signup_api_call" name="API 호출" sourceRef="Task_send_signup_request" targetRef="Start_signup_api" />
+  <messageFlow id="MF_signup_api_response" name="API 응답" sourceRef="Task_return_signup_success" targetRef="GW_signup_response" />
+  <messageFlow id="MF_signup_api_error" name="API 에러 응답" sourceRef="Task_return_409" targetRef="GW_signup_response" />
+
+  <messageFlow id="MF_login_click" name="로그인 요청" sourceRef="Task_click_login" targetRef="Task_validate_login" />
+  <messageFlow id="MF_login_api_call" name="API 호출" sourceRef="Task_send_login_request" targetRef="Start_login_api" />
+  <messageFlow id="MF_login_api_response" name="API 응답" sourceRef="Task_return_login_success" targetRef="GW_login_response" />
+  <messageFlow id="MF_login_api_error" name="API 에러 응답" sourceRef="Task_return_401" targetRef="GW_login_response" />
+
+  <messageFlow id="MF_logout_click" name="로그아웃 요청" sourceRef="Start_logout" targetRef="Task_delete_jwt" />
+
+</definitions>

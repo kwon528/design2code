@@ -1,0 +1,57 @@
+name: Generate PR Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install CI dependencies
+        run: npm ci
+        working-directory: .ci
+
+      # 변경된 md, bpmn 파일 목록 추출
+      - name: Detect changed files
+        id: changed
+        run: |
+          MD_FILES=$(git diff --name-only origin/main HEAD -- 'scenarios/*.md' || echo "")
+          BPMN_FILES=$(git diff --name-only origin/main HEAD -- 'bpmn/*.bpmn' || echo "")
+          echo "md_files=$MD_FILES" >> $GITHUB_OUTPUT
+          echo "bpmn_files=$BPMN_FILES" >> $GITHUB_OUTPUT
+          echo "has_changes=$( [ -n "$MD_FILES" ] || [ -n "$BPMN_FILES" ] && echo true || echo false )" >> $GITHUB_OUTPUT
+
+      # 이전/이후 파일 내용 추출
+      - name: Extract diff content
+        if: steps.changed.outputs.has_changes == 'true'
+        run: node .ci/scripts/extract-diff.js
+
+      # BPMN → SVG 변환 (bpmn.io 기반, 색상 오버레이 포함)
+      - name: Convert BPMN to SVG
+        if: steps.changed.outputs.bpmn_files != ''
+        run: node .ci/scripts/bpmn-to-svg.js
+
+      # Figma 관련 버전 링크 추출 (공개 embed)
+      - name: Extract Figma links
+        if: steps.changed.outputs.has_changes == 'true'
+        env:
+          FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}
+          FIGMA_FILE_KEY: ${{ secrets.FIGMA_FILE_KEY }}
+        run: node .ci/scripts/extract-figma-links.js
+
+      # PR 본문 코멘트 삽입
+      - name: Post PR comment
+        if: steps.changed.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .ci/scripts/post-pr-comment.js

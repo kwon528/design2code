@@ -1,0 +1,11 @@
+node_modules/
+.next/
+target/
+gen/
+dist/
+build/
+test/
+.env
+.env.local
+.DS_Store
+*.log
