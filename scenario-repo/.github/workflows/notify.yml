@@ -1,0 +1,38 @@
+name: Pipeline Notify
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scenarios/**"
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read project type
+        id: type
+        run: |
+          TYPE=$(grep 'type:' project.md | awk '{print $2}')
+          echo "type=$TYPE" >> $GITHUB_OUTPUT
+
+      - name: Get changed files
+        id: changed
+        run: |
+          FILES=$(git diff --name-only HEAD~1 HEAD -- 'scenarios/' | tr '\n' ', ')
+          echo "files=$FILES" >> $GITHUB_OUTPUT
+
+      # 프로젝트별 단일 채널로 노티
+      - name: Notify project channel
+        run: |
+          if [ "${{ steps.type.outputs.type }}" == "backend-only" ]; then
+            MSG="📋 시나리오 업데이트됨 → BPMN 재생성 후 개발 시작 가능"
+          else
+            MSG="📋 시나리오 업데이트됨 → BPMN 재생성 + Figma 업데이트 필요"
+          fi
+
+          curl -X POST ${{ secrets.SLACK_WEBHOOK_URL }} \
+            -H 'Content-type: application/json' \
+            -d "{\"text\":\"${MSG}\n커밋: ${{ github.event.head_commit.message }}\n변경 파일: ${{ steps.changed.outputs.files }}\"}"

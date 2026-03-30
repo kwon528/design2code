@@ -1,0 +1,38 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "enables the default permissions",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "dialog:allow-open",
+    "shell:default",
+    {
+      "identifier": "shell:allow-execute",
+      "allow": [
+        { "name": "gh", "cmd": "gh", "args": true },
+        { "name": "open", "cmd": "open", "args": true },
+        { "name": "node", "cmd": "node", "args": true },
+        { "name": "claude", "cmd": "claude", "args": true },
+        { "name": "bash", "cmd": "bash", "args": true }
+      ]
+    },
+    {
+      "identifier": "shell:allow-spawn",
+      "allow": [
+        { "name": "claude", "cmd": "claude", "args": true },
+        { "name": "bash", "cmd": "bash", "args": true }
+      ]
+    },
+    "http:default",
+    {
+      "identifier": "http:allow-fetch",
+      "allow": [
+        { "url": "https://api.figma.com/**" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_todo_crud"
+             targetNamespace="http://example.com/bpmn/todo-crud">
+
+  <collaboration id="Collaboration_todo_crud">
+    <participant id="Participant_user" name="사용자" processRef="Process_user" />
+    <participant id="Participant_frontend" name="Frontend" processRef="Process_frontend" />
+    <participant id="Participant_backend" name="Backend" processRef="Process_backend" />
+  </collaboration>
+
+  <!-- ==================== 사용자 프로세스 ==================== -->
+  <process id="Process_user" isExecutable="false">
+
+    <!-- === TODO 목록 조회 === -->
+    <startEvent id="Start_view_list" name="TODO 목록 화면 진입 (로그인 후)" />
+
+    <intermediateCatchEvent id="Catch_list_result" name="목록 로딩 결과 수신" />
+
+    <exclusiveGateway id="GW_list_result" name="목록 상태?" />
+
+    <task id="Task_view_todo_list" name="TODO 리스트 확인" />
+
+    <task id="Task_view_empty_state" name="빈 상태 메시지 확인" />
+
+    <!-- === TODO 생성 === -->
+    <task id="Task_input_new_todo" name="TODO 제목 입력" />
+
+    <task id="Task_click_add" name="추가 버튼 클릭 (또는 Enter)" />
+
+    <intermediateCatchEvent id="Catch_create_result" name="생성 결과 수신" />
+
+    <task id="Task_see_new_todo" name="목록 최상단에 새 TODO 확인" />
+
+    <!-- === TODO 완료/미완료 토글 === -->
+    <task id="Task_click_checkbox" name="체크박스 클릭" />
+
+    <intermediateCatchEvent id="Catch_toggle_result" name="토글 결과 수신" />
+
+    <task id="Task_see_toggle_state" name="완료/미완료 상태 변경 확인" />
+
+    <!-- === TODO 수정 === -->
+    <task id="Task_click_edit" name="수정 버튼 클릭" />
+
+    <task id="Task_edit_title" name="제목 수정 (인라인)" />
+
+    <exclusiveGateway id="GW_edit_action" name="저장 또는 취소?" />
+
+    <task id="Task_click_save" name="저장 버튼 클릭 (또는 Enter)" />
+
+    <task id="Task_click_cancel_edit" name="취소 버튼 클릭 (또는 Esc)" />
+
+    <intermediateCatchEvent id="Catch_edit_result" name="수정 결과 수신" />
+
+    <task id="Task_see_edited_todo" name="수정된 제목 확인" />
+
+    <!-- === TODO 삭제 === -->
+    <task id="Task_click_delete" name="삭제 버튼 클릭" />
+
+    <task id="Task_see_confirm_dialog" name="삭제 확인 다이얼로그 확인" />
+
+    <exclusiveGateway id="GW_confirm_delete" name="삭제 확인?" />
+
+    <task id="Task_confirm_delete" name="확인 버튼 클릭" />
+
+    <task id="Task_cancel_delete" name="취소 버튼 클릭" />
+
+    <intermediateCatchEvent id="Catch_delete_result" name="삭제 결과 수신" />
+
+    <task id="Task_see_todo_removed" name="목록에서 TODO 제거 확인" />
+
+    <endEvent id="End_user" name="흐름 종료" />
+
+    <!-- 목록 조회 시퀀스 -->
+    <sequenceFlow id="Flow_v1" sourceRef="Start_view_list" targetRef="Catch_list_result" />
+    <sequenceFlow id="Flow_v2" sourceRef="Catch_list_result" targetRef="GW_list_result" />
+    <sequenceFlow id="Flow_v3" name="데이터 있음" sourceRef="GW_list_result" targetRef="Task_view_todo_list" />
+    <sequenceFlow id="Flow_v4" name="데이터 없음" sourceRef="GW_list_result" targetRef="Task_view_empty_state" />
+
+    <!-- 생성 시퀀스 -->
+    <sequenceFlow id="Flow_c1" sourceRef="Task_input_new_todo" targetRef="Task_click_add" />
+    <sequenceFlow id="Flow_c2" sourceRef="Task_click_add" targetRef="Catch_create_result" />
+    <sequenceFlow id="Flow_c3" sourceRef="Catch_create_result" targetRef="Task_see_new_todo" />
+
+    <!-- 토글 시퀀스 -->
+    <sequenceFlow id="Flow_t1" sourceRef="Task_click_checkbox" targetRef="Catch_toggle_result" />
+    <sequenceFlow id="Flow_t2" sourceRef="Catch_toggle_result" targetRef="Task_see_toggle_state" />
+
+    <!-- 수정 시퀀스 -->
+    <sequenceFlow id="Flow_e1" sourceRef="Task_click_edit" targetRef="Task_edit_title" />
+    <sequenceFlow id="Flow_e2" sourceRef="Task_edit_title" targetRef="GW_edit_action" />
+    <sequenceFlow id="Flow_e3" name="저장" sourceRef="GW_edit_action" targetRef="Task_click_save" />
+    <sequenceFlow id="Flow_e4" name="취소" sourceRef="GW_edit_action" targetRef="Task_click_cancel_edit" />
+    <sequenceFlow id="Flow_e5" sourceRef="Task_click_save" targetRef="Catch_edit_result" />
+    <sequenceFlow id="Flow_e6" sourceRef="Catch_edit_result" targetRef="Task_see_edited_todo" />
+
+    <!-- 삭제 시퀀스 -->
+    <sequenceFlow id="Flow_d1" sourceRef="Task_click_delete" targetRef="Task_see_confirm_dialog" />
+    <sequenceFlow id="Flow_d2" sourceRef="Task_see_confirm_dialog" targetRef="GW_confirm_delete" />
+    <sequenceFlow id="Flow_d3" name="확인" sourceRef="GW_confirm_delete" targetRef="Task_confirm_delete" />
+    <sequenceFlow id="Flow_d4" name="취소" sourceRef="GW_confirm_delete" targetRef="Task_cancel_delete" />
+    <sequenceFlow id="Flow_d5" sourceRef="Task_confirm_delete" targetRef="Catch_delete_result" />
+    <sequenceFlow id="Flow_d6" sourceRef="Catch_delete_result" targetRef="Task_see_todo_removed" />
+  </process>
+
+  <!-- ==================== Frontend 프로세스 ==================== -->
+  <process id="Process_frontend" isExecutable="false">
+
+    <!-- === 목록 조회 === -->
+    <task id="Task_show_loading" name="스피너 표시" />
+
+    <task id="Task_fetch_todos" name="GET /api/todos 요청" />
+
+    <exclusiveGateway id="GW_fetch_result" name="조회 결과?" />
+
+    <task id="Task_render_todo_list" name="TODO 리스트 렌더링" />
+
+    <task id="Task_render_empty" name="빈 상태 메시지 렌더링" />
+
+    <task id="Task_render_error" name="에러 메시지 렌더링" />
+
+    <!-- === 생성 === -->
+    <task id="Task_validate_create" name="입력값 검증 (빈 문자열, 100자 초과)" />
+
+    <exclusiveGateway id="GW_validate_create" name="검증 통과?" />
+
+    <task id="Task_show_create_validation_error" name="검증 에러 메시지 표시" />
+
+    <task id="Task_send_create" name="POST /api/todos 요청" />
+
+    <task id="Task_prepend_todo" name="목록 최상단에 TODO 추가 + 입력 필드 초기화" />
+
+    <!-- === 토글 === -->
+    <task id="Task_send_toggle" name="PATCH /api/todos/:id 요청 (completed 토글)" />
+
+    <exclusiveGateway id="GW_toggle_result" name="토글 성공?" />
+
+    <task id="Task_update_checkbox_ui" name="체크박스 + 취소선 UI 업데이트" />
+
+    <task id="Task_rollback_toggle" name="원래 상태로 롤백 + 에러 메시지" />
+
+    <!-- === 수정 === -->
+    <task id="Task_enable_edit_mode" name="인라인 편집 모드 활성화" />
+
+    <task id="Task_validate_edit" name="입력값 검증 (빈 문자열, 100자 초과)" />
+
+    <exclusiveGateway id="GW_validate_edit" name="검증 통과?" />
+
+    <task id="Task_show_edit_validation_error" name="검증 에러 메시지 표시" />
+
+    <task id="Task_send_edit" name="PATCH /api/todos/:id 요청 (title 수정)" />
+
+    <exclusiveGateway id="GW_edit_result" name="수정 성공?" />
+
+    <task id="Task_update_title_ui" name="수정된 제목 표시 + 편집 모드 해제" />
+
+    <task id="Task_restore_title" name="원래 제목 복원 + 에러 메시지" />
+
+    <task id="Task_cancel_edit_mode" name="편집 모드 해제 (원래 제목 유지)" />
+
+    <!-- === 삭제 === -->
+    <task id="Task_show_confirm" name="삭제 확인 다이얼로그 표시" />
+
+    <task id="Task_send_delete" name="DELETE /api/todos/:id 요청" />
+
+    <exclusiveGateway id="GW_delete_result" name="삭제 성공?" />
+
+    <task id="Task_remove_from_list" name="목록에서 TODO 제거" />
+
+    <task id="Task_show_delete_error" name="에러 메시지 표시" />
+
+    <!-- 목록 조회 시퀀스 -->
+    <sequenceFlow id="Flow_ff1" sourceRef="Task_show_loading" targetRef="Task_fetch_todos" />
+    <sequenceFlow id="Flow_ff2" sourceRef="Task_fetch_todos" targetRef="GW_fetch_result" />
+    <sequenceFlow id="Flow_ff3" name="200 + 데이터" sourceRef="GW_fetch_result" targetRef="Task_render_todo_list" />
+    <sequenceFlow id="Flow_ff4" name="200 + 빈 배열" sourceRef="GW_fetch_result" targetRef="Task_render_empty" />
+    <sequenceFlow id="Flow_ff5" name="에러" sourceRef="GW_fetch_result" targetRef="Task_render_error" />
+
+    <!-- 생성 시퀀스 -->
+    <sequenceFlow id="Flow_fc1" sourceRef="Task_validate_create" targetRef="GW_validate_create" />
+    <sequenceFlow id="Flow_fc2" name="통과" sourceRef="GW_validate_create" targetRef="Task_send_create" />
+    <sequenceFlow id="Flow_fc3" name="실패" sourceRef="GW_validate_create" targetRef="Task_show_create_validation_error" />
+    <sequenceFlow id="Flow_fc4" sourceRef="Task_send_create" targetRef="Task_prepend_todo" />
+
+    <!-- 토글 시퀀스 -->
+    <sequenceFlow id="Flow_ft1" sourceRef="Task_send_toggle" targetRef="GW_toggle_result" />
+    <sequenceFlow id="Flow_ft2" name="성공" sourceRef="GW_toggle_result" targetRef="Task_update_checkbox_ui" />
+    <sequenceFlow id="Flow_ft3" name="실패" sourceRef="GW_toggle_result" targetRef="Task_rollback_toggle" />
+
+    <!-- 수정 시퀀스 -->
+    <sequenceFlow id="Flow_fe1" sourceRef="Task_enable_edit_mode" targetRef="Task_validate_edit" />
+    <sequenceFlow id="Flow_fe2" sourceRef="Task_validate_edit" targetRef="GW_validate_edit" />
+    <sequenceFlow id="Flow_fe3" name="통과" sourceRef="GW_validate_edit" targetRef="Task_send_edit" />
+    <sequenceFlow id="Flow_fe4" name="실패" sourceRef="GW_validate_edit" targetRef="Task_show_edit_validation_error" />
+    <sequenceFlow id="Flow_fe5" sourceRef="Task_send_edit" targetRef="GW_edit_result" />
+    <sequenceFlow id="Flow_fe6" name="성공" sourceRef="GW_edit_result" targetRef="Task_update_title_ui" />
+    <sequenceFlow id="Flow_fe7" name="실패" sourceRef="GW_edit_result" targetRef="Task_restore_title" />
+
+    <!-- 삭제 시퀀스 -->
+    <sequenceFlow id="Flow_fd1" sourceRef="Task_show_confirm" targetRef="Task_send_delete" />
+    <sequenceFlow id="Flow_fd2" sourceRef="Task_send_delete" targetRef="GW_delete_result" />
+    <sequenceFlow id="Flow_fd3" name="성공" sourceRef="GW_delete_result" targetRef="Task_remove_from_list" />
+    <sequenceFlow id="Flow_fd4" name="실패" sourceRef="GW_delete_result" targetRef="Task_show_delete_error" />
+  </process>
+
+  <!-- ==================== Backend 프로세스 ==================== -->
+  <process id="Process_backend" isExecutable="false">
+
+    <!-- === GET /api/todos === -->
+    <startEvent id="Start_get_todos" name="GET /api/todos 수신" />
+
+    <task id="Task_verify_jwt_list" name="JWT 토큰 검증" />
+
+    <exclusiveGateway id="GW_jwt_list" name="토큰 유효?" />
+
+    <task id="Task_query_todos" name="사용자 ID로 TODO 목록 조회 (created_at DESC)" />
+
+    <task id="Task_return_todos" name="200 응답 + TODO 배열 반환" />
+
+    <task id="Task_return_401_list" name="401 Unauthorized 반환" />
+
+    <endEvent id="End_get_todos" name="목록 조회 API 완료" />
+
+    <!-- === POST /api/todos === -->
+    <startEvent id="Start_create_todo" name="POST /api/todos 수신" />
+
+    <task id="Task_verify_jwt_create" name="JWT 토큰 검증" />
+
+    <exclusiveGateway id="GW_jwt_create" name="토큰 유효?" />
+
+    <task id="Task_validate_title" name="제목 검증 (1~100자)" />
+
+    <exclusiveGateway id="GW_title_valid" name="제목 유효?" />
+
+    <task id="Task_save_todo" name="TODO DB 저장 (user_id, title, completed=false)" />
+
+    <task id="Task_return_created" name="201 응답 + 생성된 TODO 반환" />
+
+    <task id="Task_return_400_create" name="400 Bad Request 반환" />
+
+    <task id="Task_return_401_create" name="401 Unauthorized 반환" />
+
+    <endEvent id="End_create_todo" name="생성 API 완료" />
+
+    <!-- === PATCH /api/todos/:id === -->
+    <startEvent id="Start_update_todo" name="PATCH /api/todos/:id 수신" />
+
+    <task id="Task_verify_jwt_update" name="JWT 토큰 검증" />
+
+    <exclusiveGateway id="GW_jwt_update" name="토큰 유효?" />
+
+    <task id="Task_find_todo" name="TODO 조회 (id)" />
+
+    <exclusiveGateway id="GW_todo_found" name="TODO 존재?" />
+
+    <exclusiveGateway id="GW_todo_owner" name="소유자 일치?" />
+
+    <task id="Task_update_todo" name="TODO 업데이트 (title 또는 completed)" />
+
+    <task id="Task_return_updated" name="200 응답 + 업데이트된 TODO 반환" />
+
+    <task id="Task_return_404" name="404 Not Found 반환" />
+
+    <task id="Task_return_403" name="403 Forbidden 반환" />
+
+    <task id="Task_return_401_update" name="401 Unauthorized 반환" />
+
+    <endEvent id="End_update_todo" name="수정 API 완료" />
+
+    <!-- === DELETE /api/todos/:id === -->
+    <startEvent id="Start_delete_todo" name="DELETE /api/todos/:id 수신" />
+
+    <task id="Task_verify_jwt_delete" name="JWT 토큰 검증" />
+
+    <exclusiveGateway id="GW_jwt_delete" name="토큰 유효?" />
+
+    <task id="Task_find_todo_delete" name="TODO 조회 (id)" />
+
+    <exclusiveGateway id="GW_todo_found_delete" name="TODO 존재?" />
+
+    <exclusiveGateway id="GW_todo_owner_delete" name="소유자 일치?" />
+
+    <task id="Task_delete_todo_db" name="TODO DB 삭제" />
+
+    <task id="Task_return_204" name="204 No Content 반환" />
+
+    <task id="Task_return_404_delete" name="404 Not Found 반환" />
+
+    <task id="Task_return_403_delete" name="403 Forbidden 반환" />
+
+    <task id="Task_return_401_delete" name="401 Unauthorized 반환" />
+
+    <endEvent id="End_delete_todo" name="삭제 API 완료" />
+
+    <!-- GET 시퀀스 -->
+    <sequenceFlow id="Flow_bg1" sourceRef="Start_get_todos" targetRef="Task_verify_jwt_list" />
+    <sequenceFlow id="Flow_bg2" sourceRef="Task_verify_jwt_list" targetRef="GW_jwt_list" />
+    <sequenceFlow id="Flow_bg3" name="유효" sourceRef="GW_jwt_list" targetRef="Task_query_todos" />
+    <sequenceFlow id="Flow_bg4" name="무효" sourceRef="GW_jwt_list" targetRef="Task_return_401_list" />
+    <sequenceFlow id="Flow_bg5" sourceRef="Task_query_todos" targetRef="Task_return_todos" />
+    <sequenceFlow id="Flow_bg6" sourceRef="Task_return_todos" targetRef="End_get_todos" />
+    <sequenceFlow id="Flow_bg7" sourceRef="Task_return_401_list" targetRef="End_get_todos" />
+
+    <!-- POST 시퀀스 -->
+    <sequenceFlow id="Flow_bc1" sourceRef="Start_create_todo" targetRef="Task_verify_jwt_create" />
+    <sequenceFlow id="Flow_bc2" sourceRef="Task_verify_jwt_create" targetRef="GW_jwt_create" />
+    <sequenceFlow id="Flow_bc3" name="유효" sourceRef="GW_jwt_create" targetRef="Task_validate_title" />
+    <sequenceFlow id="Flow_bc4" name="무효" sourceRef="GW_jwt_create" targetRef="Task_return_401_create" />
+    <sequenceFlow id="Flow_bc5" sourceRef="Task_validate_title" targetRef="GW_title_valid" />
+    <sequenceFlow id="Flow_bc6" name="유효" sourceRef="GW_title_valid" targetRef="Task_save_todo" />
+    <sequenceFlow id="Flow_bc7" name="무효" sourceRef="GW_title_valid" targetRef="Task_return_400_create" />
+    <sequenceFlow id="Flow_bc8" sourceRef="Task_save_todo" targetRef="Task_return_created" />
+    <sequenceFlow id="Flow_bc9" sourceRef="Task_return_created" targetRef="End_create_todo" />
+    <sequenceFlow id="Flow_bc10" sourceRef="Task_return_400_create" targetRef="End_create_todo" />
+    <sequenceFlow id="Flow_bc11" sourceRef="Task_return_401_create" targetRef="End_create_todo" />
+
+    <!-- PATCH 시퀀스 -->
+    <sequenceFlow id="Flow_bu1" sourceRef="Start_update_todo" targetRef="Task_verify_jwt_update" />
+    <sequenceFlow id="Flow_bu2" sourceRef="Task_verify_jwt_update" targetRef="GW_jwt_update" />
+    <sequenceFlow id="Flow_bu3" name="유효" sourceRef="GW_jwt_update" targetRef="Task_find_todo" />
+    <sequenceFlow id="Flow_bu4" name="무효" sourceRef="GW_jwt_update" targetRef="Task_return_401_update" />
+    <sequenceFlow id="Flow_bu5" sourceRef="Task_find_todo" targetRef="GW_todo_found" />
+    <sequenceFlow id="Flow_bu6" name="존재" sourceRef="GW_todo_found" targetRef="GW_todo_owner" />
+    <sequenceFlow id="Flow_bu7" name="미존재" sourceRef="GW_todo_found" targetRef="Task_return_404" />
+    <sequenceFlow id="Flow_bu8" name="일치" sourceRef="GW_todo_owner" targetRef="Task_update_todo" />
+    <sequenceFlow id="Flow_bu9" name="불일치" sourceRef="GW_todo_owner" targetRef="Task_return_403" />
+    <sequenceFlow id="Flow_bu10" sourceRef="Task_update_todo" targetRef="Task_return_updated" />
+    <sequenceFlow id="Flow_bu11" sourceRef="Task_return_updated" targetRef="End_update_todo" />
+    <sequenceFlow id="Flow_bu12" sourceRef="Task_return_404" targetRef="End_update_todo" />
+    <sequenceFlow id="Flow_bu13" sourceRef="Task_return_403" targetRef="End_update_todo" />
+    <sequenceFlow id="Flow_bu14" sourceRef="Task_return_401_update" targetRef="End_update_todo" />
+
+    <!-- DELETE 시퀀스 -->
+    <sequenceFlow id="Flow_bd1" sourceRef="Start_delete_todo" targetRef="Task_verify_jwt_delete" />
+    <sequenceFlow id="Flow_bd2" sourceRef="Task_verify_jwt_delete" targetRef="GW_jwt_delete" />
+    <sequenceFlow id="Flow_bd3" name="유효" sourceRef="GW_jwt_delete" targetRef="Task_find_todo_delete" />
+    <sequenceFlow id="Flow_bd4" name="무효" sourceRef="GW_jwt_delete" targetRef="Task_return_401_delete" />
+    <sequenceFlow id="Flow_bd5" sourceRef="Task_find_todo_delete" targetRef="GW_todo_found_delete" />
+    <sequenceFlow id="Flow_bd6" name="존재" sourceRef="GW_todo_found_delete" targetRef="GW_todo_owner_delete" />
+    <sequenceFlow id="Flow_bd7" name="미존재" sourceRef="GW_todo_found_delete" targetRef="Task_return_404_delete" />
+    <sequenceFlow id="Flow_bd8" name="일치" sourceRef="GW_todo_owner_delete" targetRef="Task_delete_todo_db" />
+    <sequenceFlow id="Flow_bd9" name="불일치" sourceRef="GW_todo_owner_delete" targetRef="Task_return_403_delete" />
+    <sequenceFlow id="Flow_bd10" sourceRef="Task_delete_todo_db" targetRef="Task_return_204" />
+    <sequenceFlow id="Flow_bd11" sourceRef="Task_return_204" targetRef="End_delete_todo" />
+    <sequenceFlow id="Flow_bd12" sourceRef="Task_return_404_delete" targetRef="End_delete_todo" />
+    <sequenceFlow id="Flow_bd13" sourceRef="Task_return_403_delete" targetRef="End_delete_todo" />
+    <sequenceFlow id="Flow_bd14" sourceRef="Task_return_401_delete" targetRef="End_delete_todo" />
+  </process>
+
+  <!-- ==================== 메시지 플로우 ==================== -->
+  <messageFlow id="MF_list_request" name="목록 조회" sourceRef="Start_view_list" targetRef="Task_show_loading" />
+  <messageFlow id="MF_list_api" name="API 호출" sourceRef="Task_fetch_todos" targetRef="Start_get_todos" />
+  <messageFlow id="MF_list_response" name="API 응답" sourceRef="Task_return_todos" targetRef="GW_fetch_result" />
+
+  <messageFlow id="MF_create_request" name="생성 요청" sourceRef="Task_click_add" targetRef="Task_validate_create" />
+  <messageFlow id="MF_create_api" name="API 호출" sourceRef="Task_send_create" targetRef="Start_create_todo" />
+  <messageFlow id="MF_create_response" name="API 응답" sourceRef="Task_return_created" targetRef="Task_prepend_todo" />
+
+  <messageFlow id="MF_toggle_request" name="토글 요청" sourceRef="Task_click_checkbox" targetRef="Task_send_toggle" />
+  <messageFlow id="MF_toggle_api" name="API 호출" sourceRef="Task_send_toggle" targetRef="Start_update_todo" />
+
+  <messageFlow id="MF_edit_request" name="수정 요청" sourceRef="Task_click_edit" targetRef="Task_enable_edit_mode" />
+  <messageFlow id="MF_edit_api" name="API 호출" sourceRef="Task_send_edit" targetRef="Start_update_todo" />
+
+  <messageFlow id="MF_delete_request" name="삭제 요청" sourceRef="Task_click_delete" targetRef="Task_show_confirm" />
+  <messageFlow id="MF_delete_api" name="API 호출" sourceRef="Task_send_delete" targetRef="Start_delete_todo" />
+  <messageFlow id="MF_delete_response" name="API 응답" sourceRef="Task_return_204" targetRef="Task_remove_from_list" />
+
+</definitions>

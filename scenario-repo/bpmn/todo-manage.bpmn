@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             id="Definitions_todo_manage"
+             targetNamespace="http://example.com/bpmn/todo-manage">
+
+  <collaboration id="Collaboration_todo_manage">
+    <participant id="Participant_user" name="사용자" processRef="Process_user" />
+    <participant id="Participant_frontend" name="Frontend" processRef="Process_frontend" />
+    <participant id="Participant_backend" name="Backend" processRef="Process_backend" />
+  </collaboration>
+
+  <!-- ==================== 사용자 프로세스 ==================== -->
+  <process id="Process_user" isExecutable="false">
+
+    <!-- === 필터링 === -->
+    <startEvent id="Start_filter" name="TODO 목록 화면 (필터 탭 영역)" />
+
+    <task id="Task_click_filter_tab" name="필터 탭 클릭 (전체/진행중/완료)" />
+
+    <intermediateCatchEvent id="Catch_filter_result" name="필터 결과 확인" />
+
+    <exclusiveGateway id="GW_filter_has_data" name="필터 결과?" />
+
+    <task id="Task_view_filtered_list" name="필터된 TODO 목록 확인" />
+
+    <task id="Task_view_filter_empty" name="필터 결과 없음 메시지 확인" />
+
+    <!-- === 검색 === -->
+    <task id="Task_type_search" name="검색어 입력" />
+
+    <intermediateCatchEvent id="Catch_search_result" name="검색 결과 확인 (300ms debounce 후)" />
+
+    <exclusiveGateway id="GW_search_has_data" name="검색 결과?" />
+
+    <task id="Task_view_search_results" name="검색 결과 목록 확인" />
+
+    <task id="Task_view_search_empty" name="검색 결과 없음 메시지 확인" />
+
+    <task id="Task_click_clear_search" name="검색어 지우기 (X) 버튼 클릭" />
+
+    <intermediateCatchEvent id="Catch_clear_result" name="전체 목록 복원 확인" />
+
+    <endEvent id="End_user" name="흐름 종료" />
+
+    <!-- 필터 시퀀스 -->
+    <sequenceFlow id="Flow_uf1" sourceRef="Start_filter" targetRef="Task_click_filter_tab" />
+    <sequenceFlow id="Flow_uf2" sourceRef="Task_click_filter_tab" targetRef="Catch_filter_result" />
+    <sequenceFlow id="Flow_uf3" sourceRef="Catch_filter_result" targetRef="GW_filter_has_data" />
+    <sequenceFlow id="Flow_uf4" name="결과 있음" sourceRef="GW_filter_has_data" targetRef="Task_view_filtered_list" />
+    <sequenceFlow id="Flow_uf5" name="결과 없음" sourceRef="GW_filter_has_data" targetRef="Task_view_filter_empty" />
+
+    <!-- 검색 시퀀스 -->
+    <sequenceFlow id="Flow_us1" sourceRef="Task_type_search" targetRef="Catch_search_result" />
+    <sequenceFlow id="Flow_us2" sourceRef="Catch_search_result" targetRef="GW_search_has_data" />
+    <sequenceFlow id="Flow_us3" name="결과 있음" sourceRef="GW_search_has_data" targetRef="Task_view_search_results" />
+    <sequenceFlow id="Flow_us4" name="결과 없음" sourceRef="GW_search_has_data" targetRef="Task_view_search_empty" />
+
+    <!-- 검색 초기화 시퀀스 -->
+    <sequenceFlow id="Flow_uc1" sourceRef="Task_click_clear_search" targetRef="Catch_clear_result" />
+  </process>
+
+  <!-- ==================== Frontend 프로세스 ==================== -->
+  <process id="Process_frontend" isExecutable="false">
+
+    <!-- === 필터링 (클라이언트 사이드) === -->
+    <task id="Task_receive_filter_click" name="필터 탭 변경 이벤트 수신" />
+
+    <exclusiveGateway id="GW_filter_type" name="선택된 필터?" />
+
+    <task id="Task_filter_all" name="전체 TODO 표시" />
+
+    <task id="Task_filter_active" name="completed=false 항목만 표시" />
+
+    <task id="Task_filter_completed" name="completed=true 항목만 표시" />
+
+    <task id="Task_update_tab_highlight" name="선택 탭 강조 + 카운트 갱신" />
+
+    <task id="Task_update_url_filter" name="URL 쿼리스트링 업데이트 (?filter=...)" />
+
+    <exclusiveGateway id="GW_filter_result_check" name="필터 결과?" />
+
+    <task id="Task_render_filtered" name="필터된 목록 렌더링" />
+
+    <task id="Task_render_filter_empty" name="필터 결과 없음 메시지 렌더링" />
+
+    <!-- === 검색 === -->
+    <task id="Task_receive_search_input" name="검색 입력 이벤트 수신" />
+
+    <task id="Task_debounce" name="debounce 대기 (300ms)" />
+
+    <exclusiveGateway id="GW_search_local_or_api" name="클라이언트 필터링 가능?" />
+
+    <task id="Task_client_search" name="클라이언트에서 제목 포함 검색 (대소문자 무시)" />
+
+    <task id="Task_api_search" name="GET /api/todos?search={검색어} 요청" />
+
+    <task id="Task_apply_current_filter" name="현재 활성 필터와 검색 결과 조합" />
+
+    <task id="Task_update_url_search" name="URL 쿼리스트링 업데이트 (?search=...)" />
+
+    <exclusiveGateway id="GW_search_result_check" name="검색 결과?" />
+
+    <task id="Task_render_search_results" name="검색 결과 목록 렌더링" />
+
+    <task id="Task_render_search_empty" name="검색 결과 없음 메시지 렌더링" />
+
+    <!-- === 검색 초기화 === -->
+    <task id="Task_clear_search" name="검색어 초기화 + 전체 목록 복원" />
+
+    <task id="Task_update_url_clear" name="URL 쿼리스트링에서 search 파라미터 제거" />
+
+    <!-- 필터 시퀀스 -->
+    <sequenceFlow id="Flow_ff1" sourceRef="Task_receive_filter_click" targetRef="GW_filter_type" />
+    <sequenceFlow id="Flow_ff2" name="전체" sourceRef="GW_filter_type" targetRef="Task_filter_all" />
+    <sequenceFlow id="Flow_ff3" name="진행중" sourceRef="GW_filter_type" targetRef="Task_filter_active" />
+    <sequenceFlow id="Flow_ff4" name="완료" sourceRef="GW_filter_type" targetRef="Task_filter_completed" />
+    <sequenceFlow id="Flow_ff5" sourceRef="Task_filter_all" targetRef="Task_update_tab_highlight" />
+    <sequenceFlow id="Flow_ff6" sourceRef="Task_filter_active" targetRef="Task_update_tab_highlight" />
+    <sequenceFlow id="Flow_ff7" sourceRef="Task_filter_completed" targetRef="Task_update_tab_highlight" />
+    <sequenceFlow id="Flow_ff8" sourceRef="Task_update_tab_highlight" targetRef="Task_update_url_filter" />
+    <sequenceFlow id="Flow_ff9" sourceRef="Task_update_url_filter" targetRef="GW_filter_result_check" />
+    <sequenceFlow id="Flow_ff10" name="결과 있음" sourceRef="GW_filter_result_check" targetRef="Task_render_filtered" />
+    <sequenceFlow id="Flow_ff11" name="결과 없음" sourceRef="GW_filter_result_check" targetRef="Task_render_filter_empty" />
+
+    <!-- 검색 시퀀스 -->
+    <sequenceFlow id="Flow_fs1" sourceRef="Task_receive_search_input" targetRef="Task_debounce" />
+    <sequenceFlow id="Flow_fs2" sourceRef="Task_debounce" targetRef="GW_search_local_or_api" />
+    <sequenceFlow id="Flow_fs3" name="로컬 가능" sourceRef="GW_search_local_or_api" targetRef="Task_client_search" />
+    <sequenceFlow id="Flow_fs4" name="API 필요" sourceRef="GW_search_local_or_api" targetRef="Task_api_search" />
+    <sequenceFlow id="Flow_fs5" sourceRef="Task_client_search" targetRef="Task_apply_current_filter" />
+    <sequenceFlow id="Flow_fs6" sourceRef="Task_api_search" targetRef="Task_apply_current_filter" />
+    <sequenceFlow id="Flow_fs7" sourceRef="Task_apply_current_filter" targetRef="Task_update_url_search" />
+    <sequenceFlow id="Flow_fs8" sourceRef="Task_update_url_search" targetRef="GW_search_result_check" />
+    <sequenceFlow id="Flow_fs9" name="결과 있음" sourceRef="GW_search_result_check" targetRef="Task_render_search_results" />
+    <sequenceFlow id="Flow_fs10" name="결과 없음" sourceRef="GW_search_result_check" targetRef="Task_render_search_empty" />
+
+    <!-- 검색 초기화 시퀀스 -->
+    <sequenceFlow id="Flow_fc1" sourceRef="Task_clear_search" targetRef="Task_update_url_clear" />
+  </process>
+
+  <!-- ==================== Backend 프로세스 ==================== -->
+  <process id="Process_backend" isExecutable="false">
+
+    <!-- === GET /api/todos (필터+검색 쿼리) === -->
+    <startEvent id="Start_get_todos_filtered" name="GET /api/todos?filter=...&amp;search=... 수신" />
+
+    <task id="Task_verify_jwt" name="JWT 토큰 검증" />
+
+    <exclusiveGateway id="GW_jwt_valid" name="토큰 유효?" />
+
+    <task id="Task_parse_query_params" name="쿼리 파라미터 파싱 (filter, search)" />
+
+    <task id="Task_build_query" name="DB 쿼리 구성 (user_id + filter + search LIKE)" />
+
+    <exclusiveGateway id="GW_has_search" name="search 파라미터 있음?" />
+
+    <task id="Task_query_with_search" name="제목 LIKE 검색 + 필터 조건 DB 조회" />
+
+    <task id="Task_query_without_search" name="필터 조건만 DB 조회" />
+
+    <task id="Task_count_by_status" name="상태별 카운트 조회 (all, active, completed)" />
+
+    <task id="Task_return_filtered_todos" name="200 응답 + TODO 배열 + 카운트 반환" />
+
+    <task id="Task_return_401" name="401 Unauthorized 반환" />
+
+    <endEvent id="End_api" name="API 완료" />
+
+    <!-- API 시퀀스 -->
+    <sequenceFlow id="Flow_ba1" sourceRef="Start_get_todos_filtered" targetRef="Task_verify_jwt" />
+    <sequenceFlow id="Flow_ba2" sourceRef="Task_verify_jwt" targetRef="GW_jwt_valid" />
+    <sequenceFlow id="Flow_ba3" name="유효" sourceRef="GW_jwt_valid" targetRef="Task_parse_query_params" />
+    <sequenceFlow id="Flow_ba4" name="무효" sourceRef="GW_jwt_valid" targetRef="Task_return_401" />
+    <sequenceFlow id="Flow_ba5" sourceRef="Task_parse_query_params" targetRef="Task_build_query" />
+    <sequenceFlow id="Flow_ba6" sourceRef="Task_build_query" targetRef="GW_has_search" />
+    <sequenceFlow id="Flow_ba7" name="있음" sourceRef="GW_has_search" targetRef="Task_query_with_search" />
+    <sequenceFlow id="Flow_ba8" name="없음" sourceRef="GW_has_search" targetRef="Task_query_without_search" />
+    <sequenceFlow id="Flow_ba9" sourceRef="Task_query_with_search" targetRef="Task_count_by_status" />
+    <sequenceFlow id="Flow_ba10" sourceRef="Task_query_without_search" targetRef="Task_count_by_status" />
+    <sequenceFlow id="Flow_ba11" sourceRef="Task_count_by_status" targetRef="Task_return_filtered_todos" />
+    <sequenceFlow id="Flow_ba12" sourceRef="Task_return_filtered_todos" targetRef="End_api" />
+    <sequenceFlow id="Flow_ba13" sourceRef="Task_return_401" targetRef="End_api" />
+  </process>
+
+  <!-- ==================== 메시지 플로우 ==================== -->
+  <messageFlow id="MF_filter_click" name="필터 탭 클릭" sourceRef="Task_click_filter_tab" targetRef="Task_receive_filter_click" />
+  <messageFlow id="MF_filter_result" name="필터 결과" sourceRef="Task_render_filtered" targetRef="Catch_filter_result" />
+
+  <messageFlow id="MF_search_input" name="검색어 입력" sourceRef="Task_type_search" targetRef="Task_receive_search_input" />
+  <messageFlow id="MF_search_api" name="검색 API 호출" sourceRef="Task_api_search" targetRef="Start_get_todos_filtered" />
+  <messageFlow id="MF_search_response" name="검색 API 응답" sourceRef="Task_return_filtered_todos" targetRef="Task_apply_current_filter" />
+  <messageFlow id="MF_search_result" name="검색 결과" sourceRef="Task_render_search_results" targetRef="Catch_search_result" />
+
+  <messageFlow id="MF_clear_click" name="검색 초기화" sourceRef="Task_click_clear_search" targetRef="Task_clear_search" />
+
+</definitions>

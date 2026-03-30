@@ -1,0 +1,14 @@
+{
+  "name": "scenario-repo-ci",
+  "private": true,
+  "description": "CI scripts for Design-to-Code pipeline PR Preview",
+  "scripts": {
+    "extract-diff": "node scripts/extract-diff.js",
+    "bpmn-to-svg": "node scripts/bpmn-to-svg.js",
+    "extract-figma": "node scripts/extract-figma-links.js",
+    "post-comment": "node scripts/post-pr-comment.js"
+  },
+  "dependencies": {
+    "bpmn-moddle": "^9.0.1"
+  }
+}
